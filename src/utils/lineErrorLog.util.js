@@ -1,3 +1,5 @@
+import { maybeAlertLineMonthlyLimit } from "../services/lineMonthlyLimitAlert.service.js";
+
 /**
  * Axios / LINE SDK errors may nest the HTTP response (e.g. `originalError.response`).
  *
@@ -110,11 +112,14 @@ export function serializeLineErrorSafe(err) {
  * @param {unknown} err
  */
 export function logLineTransportError(channel, err) {
+  const serialized = serializeLineErrorSafe(err);
   console.error(
     JSON.stringify({
       event: "LINE_TRANSPORT_ERROR",
       channel,
-      ...serializeLineErrorSafe(err),
+      ...serialized,
     }),
   );
+  // โควตารายเดือนของ LINE OA หมด (429 monthly limit) → แจ้งแอดมินทาง Telegram · fire-and-forget ไม่กระทบเส้นทางส่งข้อความ
+  void maybeAlertLineMonthlyLimit(serialized, { channel }).catch(() => {});
 }
